@@ -1,0 +1,13 @@
+{% extends "portal/base.html" %}
+{% block title %}Ownership claims{% endblock %}
+{% block content %}
+<section class="page-head"><div class="container container-wide"><span class="eyebrow eyebrow-dark"><i class="bi bi-shield-check"></i> Staff-only review</span><h1>Ownership claims</h1><p>Review private proof. Only approving a claim marks both reports as returned.</p></div></section>
+<section class="pb-5"><div class="container container-wide">
+{% if claims %}<div class="d-grid gap-3">{% for claim in claims %}<article class="staff-claim"><div class="d-flex flex-wrap justify-content-between gap-2"><div><span class="badge-soft {% if claim.status == 'pending' %}badge-amber{% elif claim.status == 'approved' %}badge-teal{% else %}badge-muted{% endif %}">{{ claim.get_status_display }}</span><h2 class="h5 fw-bold mt-2">{{ claim.match.lost_report.name }} ↔ {{ claim.match.found_report.name }}</h2><p class="small text-secondary mb-2">Claimant: {{ claim.claimant.get_full_name|default:claim.claimant.email }} · {{ claim.claimant.email }} · submitted {{ claim.created_at|date:"M j, Y · g:i A" }}</p></div><span class="badge-soft">{{ claim.match.score_percentage }}% visual + detail score</span></div>
+  <div class="private-proof"><strong class="d-block mb-1"><i class="bi bi-lock me-1"></i>Private identifying information</strong>{{ claim.identifying_information }}</div>
+  {% if claim.admin_notes %}<p class="small mt-3"><strong>Staff note:</strong> {{ claim.admin_notes }}</p>{% endif %}
+  {% if claim.status == "pending" %}<form method="post" action="{% url 'review_claim' claim.pk %}" class="mt-3">{% csrf_token %}<label class="form-label small fw-bold" for="note-{{ claim.pk }}">Optional staff note</label><textarea class="form-control mb-2" id="note-{{ claim.pk }}" name="admin_notes" rows="2" maxlength="1000"></textarea><div class="d-flex gap-2"><button class="btn btn-success" name="decision" value="approved" type="submit" data-confirm="Approve claim and mark both reports returned?">Approve &amp; mark returned</button><button class="btn btn-outline-danger" name="decision" value="rejected" type="submit" data-confirm="Reject this claim?">Reject claim</button></div></form>{% else %}<p class="small text-secondary mb-0 mt-3">Reviewed{% if claim.reviewed_by %} by {{ claim.reviewed_by.get_full_name|default:claim.reviewed_by.email }}{% endif %} {% if claim.reviewed_at %}on {{ claim.reviewed_at|date:"M j, Y" }}{% endif %}.</p>{% endif %}
+</article>{% endfor %}</div>
+{% else %}<div class="empty-state"><i class="bi bi-inbox"></i><h3>No claims have been submitted</h3><p>When a student submits private identifying details for a potential match, it will appear here for staff review.</p></div>{% endif %}
+</div></section>
+{% endblock %}

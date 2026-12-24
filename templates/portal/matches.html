@@ -1,0 +1,27 @@
+{% extends "portal/base.html" %}
+{% block title %}AI match results{% endblock %}
+{% block content %}
+<section class="page-head"><div class="container container-wide"><span class="eyebrow eyebrow-dark"><i class="bi bi-stars"></i> Image similarity suggestions</span><h1>Potential matches</h1><p>Compare the reported photos and review the details. Similarity does not prove ownership.</p></div></section>
+<section class="pb-5"><div class="container container-wide">
+  {% if matches %}<div class="row g-3">{% for match in matches %}<div class="col-lg-6"><article class="match-card h-100">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-3"><div><span class="badge-soft {{ match.confidence_style }}">{{ match.confidence_label }}</span><h2 class="h5 fw-bold mt-2 mb-1">{{ match.lost_report.name }} <i class="bi bi-arrow-left-right text-primary"></i> {{ match.found_report.name }}</h2><span class="small text-secondary">{{ match.get_status_display }}</span></div><div class="text-end"><strong class="fs-4">{{ match.score_percentage }}%</strong><div class="small text-secondary">combined score</div></div></div>
+    <div class="score-track mb-3" role="progressbar" aria-label="Combined similarity score" aria-valuenow="{{ match.score_percentage }}" aria-valuemin="0" aria-valuemax="100"><div class="score-fill" style="width:{{ match.score_percentage }}%"></div></div>
+    <div class="match-images mb-3">
+      {% with lost_image=match.lost_report.images.all|first %}{% if lost_image %}<img src="{{ lost_image.image.url }}" alt="Lost report: {{ match.lost_report.name }}">{% else %}<div class="match-placeholder"><i class="bi bi-image"></i></div>{% endif %}{% endwith %}
+      {% with found_image=match.found_report.images.all|first %}{% if found_image %}<img src="{{ found_image.image.url }}" alt="Found report: {{ match.found_report.name }}">{% else %}<div class="match-placeholder"><i class="bi bi-image"></i></div>{% endif %}{% endwith %}
+    </div>
+    <div class="row small g-2"><div class="col-6"><span class="text-secondary">Lost near</span><br><strong>{{ match.lost_report.location }}</strong></div><div class="col-6"><span class="text-secondary">Found near</span><br><strong>{{ match.found_report.location }}</strong></div><div class="col-6"><span class="text-secondary">Categories</span><br><strong>{{ match.lost_report.get_category_display }} / {{ match.found_report.get_category_display }}</strong></div><div class="col-6"><span class="text-secondary">Visual score</span><br><strong>{{ match.image_similarity|floatformat:2 }}</strong></div></div>
+    <div class="details-list">{% for detail in match.matching_details %}<span>{{ detail }}</span>{% endfor %}</div>
+    <p class="small text-secondary"><i class="bi bi-info-circle me-1"></i>Match confidence is a ranking signal only. Never share private identifying information with another student.</p>
+    <div class="d-flex flex-wrap gap-2">
+      {% if match.lost_report.owner_id == user.id and match.status != "approved" and match.status != "rejected" %}
+        <a class="btn btn-primary btn-sm" href="{% url 'submit_claim' match.pk %}"><i class="bi bi-shield-check me-1"></i> Verify this is mine</a>
+      {% endif %}
+      {% if match.status == "new" %}<form method="post" action="{% url 'review_match' match.pk %}">{% csrf_token %}<button class="btn btn-outline-primary btn-sm" type="submit">Mark reviewed</button></form>{% endif %}
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'report_detail' match.lost_report.pk %}">Lost report</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'report_detail' match.found_report.pk %}">Found report</a>
+    </div>
+  </article></div>{% endfor %}</div>
+  {% else %}<div class="empty-state"><i class="bi bi-stars"></i><h3>No matches yet</h3><p>When a report has compatible photos, CampusFind AI will rank a candidate here. The first model load can take a few minutes.</p><a class="btn btn-primary" href="{% url 'create_report' 'lost' %}">Create a report</a></div>{% endif %}
+</div></section>
+{% endblock %}

@@ -1,0 +1,13 @@
+<article class="item-card">
+  <a href="{% url 'report_detail' report.pk %}" class="text-reset">
+    {% with image=report.images.all|first %}
+      {% if image %}<img src="{{ image.image.url }}" alt="Photo of {{ report.name }}" loading="lazy">{% else %}<div class="image-placeholder"><i class="bi bi-image"></i></div>{% endif %}
+    {% endwith %}
+  </a>
+  <div class="item-card-body">
+    <span class="badge-soft {% if report.report_type == 'found' %}badge-teal{% endif %}">{{ report.get_report_type_display }}</span>
+    <h3><a href="{% url 'report_detail' report.pk %}" class="text-reset">{{ report.name }}</a></h3>
+    <p>{{ report.description|truncatechars:105 }}</p>
+    <div class="item-meta"><span><i class="bi bi-geo-alt me-1"></i>{{ report.location|truncatechars:26 }}</span><span><i class="bi bi-calendar3 me-1"></i>{{ report.event_date|date:"M j" }}</span></div>
+  </div>
+</article>

@@ -1,0 +1,11 @@
+{% extends "portal/base.html" %}
+{% block title %}Verify ownership{% endblock %}
+{% block content %}
+<section class="page-head"><div class="container container-wide"><span class="eyebrow eyebrow-dark"><i class="bi bi-shield-lock"></i> Private staff review</span><h1>Tell us why this is yours</h1><p>Your identifying details are visible only to authorized staff—not the finder or other students.</p></div></section>
+<section class="pb-5"><div class="container container-wide"><div class="surface form-shell">
+  <div class="process-banner mb-4"><strong>{{ match.lost_report.name }}</strong> may match <strong>{{ match.found_report.name }}</strong> ({{ match.score_percentage }}%). An AI score does not prove ownership. Staff review your proof before changing item status.</div>
+  <form method="post">{% csrf_token %}<label class="form-label" for="{{ form.identifying_information.id_for_label }}">Private identifying information</label>{{ form.identifying_information }}{% if form.identifying_information.help_text %}<div class="form-help mt-2">{{ form.identifying_information.help_text }}</div>{% endif %}{% for error in form.identifying_information.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+    <div class="d-flex gap-2 mt-4"><button class="btn btn-primary" type="submit">Submit for staff review</button><a class="btn btn-outline-secondary" href="{% url 'matches' %}">Cancel</a></div>
+  </form>
+</div></div></section>
+{% endblock %}

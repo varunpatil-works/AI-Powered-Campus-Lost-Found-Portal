@@ -1,0 +1,9 @@
+{% extends "portal/base.html" %}
+{% block title %}My reports{% endblock %}
+{% block content %}
+<section class="page-head"><div class="container container-wide"><span class="eyebrow eyebrow-dark">Your activity</span><h1>My reports</h1><p>Manage your lost and found reports in one place.</p></div></section>
+<section class="pb-5"><div class="container container-wide">
+  <div class="d-flex flex-wrap gap-2 mb-4"><a class="btn btn-primary" href="{% url 'create_report' 'lost' %}"><i class="bi bi-plus-lg me-1"></i> Report lost</a><a class="btn btn-outline-primary" href="{% url 'create_report' 'found' %}">Report found</a></div>
+  {% if reports %}<div class="row g-3">{% for report in reports %}<div class="col-sm-6 col-lg-4">{% include "portal/_report_card.html" with report=report %}<div class="d-flex justify-content-between align-items-center px-2 pt-2 small"><span class="badge-soft {% if report.status == 'returned' %}badge-teal{% elif report.status == 'matched' %}badge-amber{% endif %}">{{ report.get_status_display }}</span><a href="{% url 'report_detail' report.pk %}">Details <i class="bi bi-arrow-right"></i></a></div></div>{% endfor %}</div>{% else %}<div class="empty-state"><i class="bi bi-clipboard2"></i><h3>No reports yet</h3><p>Your reports will appear here after you post them.</p><a class="btn btn-primary" href="{% url 'create_report' 'lost' %}">Report an item</a></div>{% endif %}
+</div></section>
+{% endblock %}

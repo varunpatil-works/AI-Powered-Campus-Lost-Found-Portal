@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}
+{% block title %}{% if is_lost %}Report a lost item{% else %}Report a found item{% endif %}{% endblock %}
+{% block content %}
+<section class="page-head"><div class="container container-wide"><span class="eyebrow eyebrow-dark">{% if is_lost %}<i class="bi bi-search"></i> Lost item{% else %}<i class="bi bi-box-seam"></i> Found item{% endif %}</span><h1>{% if is_lost %}Let's help it find its way back.{% else %}A found item can make someone's day.{% endif %}</h1><p>Share enough detail for a useful match. Your identity and private proof stay hidden.</p></div></section>
+<section class="pb-5"><div class="container container-wide">
+  <div class="process-banner mb-4"><i class="bi bi-stars me-2"></i>After you submit, CampusFind compares your photos with opposite-type reports using a pretrained CLIP image model. First-time model setup may take a little while. A visual match is only a lead.</div>
+  <div class="surface form-shell"><form method="post" enctype="multipart/form-data" data-ai-submit>{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+      {% for field in form %}
+      <div class="col-md-6 {% if field.name == 'description' or field.name == 'identifying_details' or field.name == 'images' %}col-md-12{% endif %}">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-help mt-1">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <div id="image-preview" class="d-flex flex-wrap gap-2 mt-3" aria-live="polite"></div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-4"><button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i> Submit report &amp; find matches</button><a class="btn btn-outline-secondary" href="{% url 'dashboard' %}">Cancel</a><span class="form-help">Up to 5 JPG, PNG or WebP photos · max {{ max_upload_size }} MB each</span></div>
+  </form></div>
+</div></section>
+{% endblock %}

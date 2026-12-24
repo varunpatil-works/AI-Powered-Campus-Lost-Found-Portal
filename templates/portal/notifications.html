@@ -1,0 +1,9 @@
+{% extends "portal/base.html" %}
+{% block title %}My notifications{% endblock %}
+{% block content %}
+<section class="page-head"><div class="container container-wide"><span class="eyebrow eyebrow-dark"><i class="bi bi-bell"></i> Account updates</span><h1>Notifications</h1><p>Private updates about matches and claim reviews.</p></div></section>
+<section class="pb-5"><div class="container container-wide">
+  {% if notifications %}<div class="d-flex justify-content-end mb-3"><form method="post" action="{% url 'mark_notifications_read' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Mark all read</button></form></div><div class="d-grid gap-2">{% for notification in notifications %}<article class="notification-card {% if not notification.is_read %}unread{% endif %}"><div class="d-flex justify-content-between align-items-start gap-2"><div><h2 class="h6 fw-bold mb-1">{{ notification.title }}</h2><p class="text-secondary mb-2">{{ notification.message }}</p><span class="small text-secondary">{{ notification.created_at|date:"M j, Y · g:i A" }}</span>{% if notification.match_id %}<div class="mt-2"><a href="{% url 'matches' %}">Review possible match <i class="bi bi-arrow-right"></i></a></div>{% endif %}</div><span class="badge-soft {% if notification.email_status == 'sent' %}badge-teal{% elif notification.email_status == 'failed' %}badge-amber{% else %}badge-muted{% endif %}">Email {{ notification.get_email_status_display }}</span></div></article>{% endfor %}</div>
+  {% else %}<div class="empty-state"><i class="bi bi-bell-slash"></i><h3>You're all caught up</h3><p>When a possible match or claim update needs your attention, it will appear here.</p><a href="{% url 'dashboard' %}" class="btn btn-outline-primary">Back to dashboard</a></div>{% endif %}
+</div></section>
+{% endblock %}
