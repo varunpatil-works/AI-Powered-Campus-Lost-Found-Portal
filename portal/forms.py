@@ -75,6 +75,13 @@ class StudentRegistrationForm(forms.Form):
         return cleaned
 
 
+class ResendVerificationForm(forms.Form):
+    email = forms.EmailField()
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().casefold()
+
+
 class ItemReportForm(forms.ModelForm):
     images = MultipleImageField()
 

@@ -78,7 +78,7 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 Copy the printed value into `DJANGO_SECRET_KEY` in `.env`. Set `COLLEGE_EMAIL_DOMAIN` to the exact domain confirmed by the college, for example `college.example.edu`; do not rely on an assumed college domain. When this setting is empty, the app accepts any syntactically valid email and still requires the recipient to verify it.
 
-`EMAIL_HOST` left blank uses Django's console backend. Verification and password-reset links are printed in the terminal running Django. SMTP can be configured through `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, and `DEFAULT_FROM_EMAIL`.
+`EMAIL_HOST` left blank uses Django's console backend unless `BREVO_API_KEY` is set, in which case the Brevo HTTPS email backend is selected. Set `DEFAULT_FROM_EMAIL` to a sender address verified in Brevo. SMTP can still be configured through `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `EMAIL_USE_TLS` for hosts that permit SMTP. Never commit API keys.
 
 Initialize the database and create a staff account:
 
@@ -146,7 +146,8 @@ The repository also includes `render.yaml` for a one-click **Render Free demo**.
 2. Select the public `varunpatil-works/AI-Powered-Campus-Lost-Found-Portal` repository and its `main` branch.
 3. Review `render.yaml`; create `campusfind-ai-demo` on the **Free** plan and allow Render to generate `DJANGO_SECRET_KEY`.
 4. Wait for the deploy to become live, then open its `onrender.com` URL and `/health/`.
-5. View verification emails in Render service logs when using the default console backend. Render Free blocks outbound SMTP on ports 25/465/587; configure a suitable email HTTP API integration before relying on live mail.
+5. In the Render service's environment settings, add `BREVO_API_KEY` using a Brevo API key and set `DEFAULT_FROM_EMAIL` to a sender verified in Brevo. Keep `EMAIL_HOST` unset so the app selects the Brevo HTTPS backend. Render Free blocks outbound SMTP on ports 25/465/587; this API integration uses HTTPS instead. Without `BREVO_API_KEY`, verification emails are printed in the service logs and are not delivered to inboxes.
+6. To authenticate the sender domain and improve delivery, use a domain you control and complete the DNS authentication records shown in Brevo. A free Gmail sender can be verified but is not recommended for production delivery.
 
 The service sleeps after 15 minutes without traffic; waking can take about a minute. Its filesystem is ephemeral, so **all demo accounts, reports, SQLite data, uploaded photos, and local cache can disappear on a restart, sleep, or deploy**. The first AI model download is deliberately not attempted. Never enter real student data or identity-card photos. These limits are imposed by the free service; keep the Oracle instructions above for the full CLIP version.
 

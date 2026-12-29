@@ -2,6 +2,7 @@ import re
 from urllib.parse import urlparse
 
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -16,6 +17,7 @@ from portal.tests.helpers import create_student
 class RegistrationFlowTests(TestCase):
     def setUp(self):
         mail.outbox.clear()
+        cache.clear()
 
     def valid_registration(self):
         return {
@@ -71,6 +73,54 @@ class RegistrationFlowTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_unverified_account_can_request_a_fresh_verification_link(self):
+        user = create_student("waiting@mvjce.edu.in", verified=False)
+        user.is_active = False
+        user.save(update_fields=["is_active"])
+
+        response = self.client.post(
+            reverse("resend_verification"),
+            {"email": user.email},
+        )
+
+        self.assertRedirects(response, reverse("resend_verification"))
+        self.assertEqual(len(mail.outbox), 1)
+        link = re.search(r"https?://testserver(/[^\s]+)", mail.outbox[0].body)
+        self.assertIsNotNone(link)
+        self.client.get(urlparse(link.group(1)).path)
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertIsNotNone(user.student_profile.email_verified_at)
+
+    def test_resend_verification_does_not_disclose_unknown_accounts(self):
+        response = self.client.post(
+            reverse("resend_verification"),
+            {"email": "missing@mvjce.edu.in"},
+            follow=True,
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("resend_verification"),
+            status_code=302,
+            target_status_code=200,
+        )
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertContains(response, "If an unverified account exists")
+
+    def test_resend_verification_is_throttled(self):
+        user = create_student("waiting@mvjce.edu.in", verified=False)
+        user.is_active = False
+        user.save(update_fields=["is_active"])
+
+        for _ in range(2):
+            self.client.post(
+                reverse("resend_verification"),
+                {"email": user.email},
+            )
+
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_password_reset_flow_changes_the_hashed_password(self):
         user = create_student("reset@mvjce.edu.in")

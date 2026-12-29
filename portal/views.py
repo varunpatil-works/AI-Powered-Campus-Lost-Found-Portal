@@ -5,6 +5,8 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.tokens import default_token_generator
+from django.core.cache import cache
 from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Q
@@ -13,9 +15,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
-from django.contrib.auth.tokens import default_token_generator
 
-from portal.forms import ClaimRequestForm, ItemReportForm, StudentRegistrationForm
+from portal.forms import (
+    ClaimRequestForm,
+    ItemReportForm,
+    ResendVerificationForm,
+    StudentRegistrationForm,
+)
 from portal.models import (
     ClaimRequest,
     ItemImage,
@@ -28,6 +34,20 @@ from portal.services import process_report_for_matches
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
+_VERIFICATION_RESEND_COOLDOWN_SECONDS = 300
+
+
+def _send_verification_email(request, user):
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    verify_url = request.build_absolute_uri(f"/verify-email/{uid}/{token}/")
+    send_mail(
+        "Verify your CampusFind AI account",
+        f"Welcome to CampusFind AI. Verify your college email: {verify_url}",
+        settings.DEFAULT_FROM_EMAIL,
+        [user.email],
+        fail_silently=False,
+    )
 
 
 def home(request):
@@ -70,17 +90,8 @@ def register(request):
                 department=form.cleaned_data["department"].strip(),
                 year_of_study=int(form.cleaned_data["year_of_study"]),
             )
-        uid = urlsafe_base64_encode(force_bytes(user.pk))
-        token = default_token_generator.make_token(user)
-        verify_url = request.build_absolute_uri(f"/verify-email/{uid}/{token}/")
         try:
-            send_mail(
-                "Verify your CampusFind AI account",
-                f"Welcome to CampusFind AI. Verify your college email: {verify_url}",
-                settings.DEFAULT_FROM_EMAIL,
-                [user.email],
-                fail_silently=False,
-            )
+            _send_verification_email(request, user)
             messages.success(
                 request,
                 "Account created. Check your college email (or the development console) to verify it.",
@@ -94,6 +105,35 @@ def register(request):
             )
         return redirect("login")
     return render(request, "portal/register.html", {"form": form})
+
+
+def resend_verification(request):
+    form = ResendVerificationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        email = form.cleaned_data["email"]
+        user = User.objects.filter(email__iexact=email, is_active=False).first()
+        if (
+            user
+            and hasattr(user, "student_profile")
+            and not user.student_profile.email_verified_at
+            and cache.add(
+                f"verification-resend:{user.pk}",
+                True,
+                timeout=_VERIFICATION_RESEND_COOLDOWN_SECONDS,
+            )
+        ):
+            try:
+                _send_verification_email(request, user)
+            except (OSError, TimeoutError, ValueError):
+                logger.exception(
+                    "Could not resend verification email for user #%s", user.pk
+                )
+        messages.success(
+            request,
+            "If an unverified account exists for that email, a verification link has been sent.",
+        )
+        return redirect("resend_verification")
+    return render(request, "portal/resend_verification.html", {"form": form})
 
 
 def verify_email(request, uidb64, token):
