@@ -1,0 +1,4 @@
+{$CAMPUSFIND_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy campusfind:8000
+}

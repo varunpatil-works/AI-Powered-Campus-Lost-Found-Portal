@@ -5,6 +5,11 @@ from portal.tests.helpers import IsolatedMediaTestCase, create_report, create_st
 
 
 class PageRenderingTests(IsolatedMediaTestCase):
+    def test_health_endpoint_returns_only_service_status(self):
+        response = self.client.get(reverse("health"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ok"})
+
     def test_public_pages_render(self):
         routes = (
             "home",

@@ -92,6 +92,49 @@ python manage.py runserver 127.0.0.1:8000
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Student-facing pages are linked in the navigation. The staff dashboard is at `/staff/`; Django's built-in administration is at `/admin/`.
 
+## Oracle Cloud Always Free deployment (demo)
+
+The repository includes an ARM64-compatible Docker deployment for an Oracle Linux/Ubuntu VM. The Compose stack runs Django behind Caddy with automatic HTTPS and stores SQLite, uploaded photos, and the CLIP cache in a persistent Docker volume on the VM. Use **demo/test data only** until college privacy requirements are reviewed and private image access is implemented.
+
+Oracle's free plan is **not a hosting SLA**: account creation normally requires phone and card verification (Oracle says the card is not charged unless the account is upgraded), A1 capacity can be unavailable, and Oracle can reclaim idle Always Free instances. You must personally create the cloud account and VM; never send cloud credentials or SSH private keys in chat. Check that the selected VM and every resource show **Always Free eligible** before provisioning. Set a budget/usage alerts and do not upgrade the account or select paid resources if you need to remain at $0.
+
+1. Create/sign into Oracle Cloud Free Tier, select your home region carefully, and provision an **Always Free eligible** Ampere A1 Ubuntu VM (ARM64; within the current free OCPU/RAM/block-volume allowance). Assign a reserved public IP. Set the NSG/security-list ingress rules for TCP 80/443 from the internet; restrict SSH TCP 22 to your own IP.
+2. Install Docker Engine and its Compose plugin from Docker's official Ubuntu instructions. Attach via SSH and install Git if it is not present.
+3. Point a DNS name you control to the reserved public IP (an A record). Caddy needs that hostname to issue HTTPS. Do not expose the site by plain HTTP for sign-in or report creation.
+4. Clone this public repository onto the VM and enter its folder:
+
+   ```bash
+   git clone https://github.com/varunpatil-works/AI-Powered-Campus-Lost-Found-Portal.git
+   cd AI-Powered-Campus-Lost-Found-Portal
+   cp .env.example .env
+   ```
+
+5. Edit `.env` **on the VM only**. Generate a secret with `python3 -c 'import secrets; print(secrets.token_urlsafe(48))'`, put it in `DJANGO_SECRET_KEY`, then configure:
+
+   ```dotenv
+   DJANGO_DEBUG=false
+   DJANGO_ALLOWED_HOSTS=your.domain.example
+   CSRF_TRUSTED_ORIGINS=https://your.domain.example
+   DJANGO_SECURE_SSL=true
+   CAMPUSFIND_DOMAIN=your.domain.example
+   ```
+
+   Set `COLLEGE_EMAIL_DOMAIN` only to a domain approved by MVJCE. Configure SMTP if delivery outside the VM console is required. Never add `.env` to Git.
+6. Deploy with:
+
+   ```bash
+   docker compose up -d --build
+   docker compose ps
+   docker compose logs -f campusfind
+   ```
+
+7. Open `https://your.domain.example/health/` and confirm `{"status":"ok"}`. Create a staff account on the VM with `docker compose exec campusfind python manage.py createsuperuser`. Confirm the account/records are demo-only.
+8. For updates, `git pull` and `docker compose up -d --build`. Back up the `campusfind_data` Docker volume and keep the backup off the VM. **Do not** run `docker compose down -v`; it deletes persistent app data. A VM boot-volume snapshot alone may not include a separate Docker volume depending on how the VM is configured.
+
+The free deployment uses a persistent SQLite file and local image storage on the VM; it is a single-instance demonstration, not a production availability design. VM loss, deletion, account suspension, provider reclamation, or storage exhaustion can still cause outages/data loss. Keep tested backups. The app's current report photos are public media URLs, so do not upload photos or reports containing real student IDs, contact details, or sensitive identifiers. Before any real campus launch, implement access-controlled media delivery, review privacy/retention with the college, test disaster recovery and email delivery, and use an operational hosting plan with a clear availability/support policy.
+
+The deployment uses HTTPS-only cookies, HTTPS redirects, and one-year HSTS, but deliberately does **not** force HSTS onto every subdomain or set the irreversible browser preload flag. Django's `check --deploy` reports those two as advisories; enable them only after confirming every affected subdomain is HTTPS-only and you have intentionally chosen preload.
+
 ### AI image model
 
 The default model is `openai/clip-vit-base-patch32`. It downloads on the first report submission and is cached under `.model-cache/` (change with `CAMPUSFIND_MODEL_CACHE`). The demo runs CPU inference; the first request can take several minutes. The model must be reachable and load successfully before real image scores can be generated.
