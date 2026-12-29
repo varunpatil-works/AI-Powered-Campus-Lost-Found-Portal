@@ -1,10 +1,24 @@
 from django.urls import reverse
+from django.test import override_settings
 
 from portal.models import ClaimRequest, ItemReport, PotentialMatch
 from portal.tests.helpers import IsolatedMediaTestCase, create_report, create_student
 
 
 class PageRenderingTests(IsolatedMediaTestCase):
+    @override_settings(CAMPUSFIND_MATCHING_ENABLED=False)
+    def test_free_demo_discloses_matching_is_disabled(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "Search campus reports")
+        self.assertContains(response, "disables image matching")
+
+        student = create_student("demo-pages@mvjce.edu.in")
+        self.client.force_login(student)
+        response = self.client.get(reverse("create_report", args=["lost"]))
+        self.assertContains(response, "AI image matching is disabled")
+        response = self.client.get(reverse("matches"))
+        self.assertContains(response, "AI matching is disabled on this free demo")
+
     def test_health_endpoint_returns_only_service_status(self):
         response = self.client.get(reverse("health"))
         self.assertEqual(response.status_code, 200)

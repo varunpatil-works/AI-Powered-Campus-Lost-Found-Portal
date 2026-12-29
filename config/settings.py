@@ -20,6 +20,9 @@ ALLOWED_HOSTS = [
     for host in os.getenv("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
     if host.strip()
 ]
+RENDER_EXTERNAL_HOSTNAME = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -130,6 +133,9 @@ CAMPUSFIND_POSSIBLE_THRESHOLD = float(
 CAMPUSFIND_MINIMUM_THRESHOLD = float(
     os.getenv("CAMPUSFIND_MINIMUM_THRESHOLD", "0.40")
 )
+CAMPUSFIND_MATCHING_ENABLED = (
+    os.getenv("CAMPUSFIND_MATCHING_ENABLED", "true").casefold() == "true"
+)
 if not (
     0 <= CAMPUSFIND_MINIMUM_THRESHOLD
     <= CAMPUSFIND_POSSIBLE_THRESHOLD
@@ -157,6 +163,9 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
+RENDER_EXTERNAL_URL = os.getenv("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+if RENDER_EXTERNAL_URL.startswith("https://"):
+    CSRF_TRUSTED_ORIGINS.append(RENDER_EXTERNAL_URL)
 
 LOGGING = {
     "version": 1,

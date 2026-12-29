@@ -22,6 +22,9 @@ CampusFind-AI/
 ├── portal/                 # Models, views, forms, matching, migrations, tests
 ├── templates/portal/       # Responsive Django pages
 ├── static/portal/          # App CSS, JavaScript, and favicon
+├── Dockerfile               # Container image for Render and Oracle
+├── compose.yaml              # Oracle VM app + Caddy HTTPS proxy
+├── render.yaml               # Render Free UI/demo Blueprint
 ├── media/                  # Sanitized uploaded report photos (local only)
 ├── .model-cache/           # Downloaded pretrained CLIP artifacts (local only)
 ├── manage.py
@@ -134,6 +137,18 @@ Oracle's free plan is **not a hosting SLA**: account creation normally requires 
 The free deployment uses a persistent SQLite file and local image storage on the VM; it is a single-instance demonstration, not a production availability design. VM loss, deletion, account suspension, provider reclamation, or storage exhaustion can still cause outages/data loss. Keep tested backups. The app's current report photos are public media URLs, so do not upload photos or reports containing real student IDs, contact details, or sensitive identifiers. Before any real campus launch, implement access-controlled media delivery, review privacy/retention with the college, test disaster recovery and email delivery, and use an operational hosting plan with a clear availability/support policy.
 
 The deployment uses HTTPS-only cookies, HTTPS redirects, and one-year HSTS, but deliberately does **not** force HSTS onto every subdomain or set the irreversible browser preload flag. Django's `check --deploy` reports those two as advisories; enable them only after confirming every affected subdomain is HTTPS-only and you have intentionally chosen preload.
+
+## Render Free deployment (UI/demo only)
+
+The repository also includes `render.yaml` for a one-click **Render Free demo**. Render Free has 512 MB RAM, while the pretrained CLIP model weights alone are about 605 MB. This Blueprint therefore sets `CAMPUSFIND_MATCHING_ENABLED=false`; it does not load CLIP, generate embeddings, or create visual match scores. Lost/found reporting, browse/search, authentication, and staff flows remain available as a **temporary demo**, not a full AI deployment.
+
+1. Sign in to Render and choose **New → Blueprint**.
+2. Select the public `varunpatil-works/AI-Powered-Campus-Lost-Found-Portal` repository and its `main` branch.
+3. Review `render.yaml`; create `campusfind-ai-demo` on the **Free** plan and allow Render to generate `DJANGO_SECRET_KEY`.
+4. Wait for the deploy to become live, then open its `onrender.com` URL and `/health/`.
+5. View verification emails in Render service logs when using the default console backend. Render Free blocks outbound SMTP on ports 25/465/587; configure a suitable email HTTP API integration before relying on live mail.
+
+The service sleeps after 15 minutes without traffic; waking can take about a minute. Its filesystem is ephemeral, so **all demo accounts, reports, SQLite data, uploaded photos, and local cache can disappear on a restart, sleep, or deploy**. The first AI model download is deliberately not attempted. Never enter real student data or identity-card photos. These limits are imposed by the free service; keep the Oracle instructions above for the full CLIP version.
 
 ### AI image model
 

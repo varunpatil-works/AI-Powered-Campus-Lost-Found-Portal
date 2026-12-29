@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: campusfind-ai-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/
+    autoDeployTrigger: commit
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_SECURE_SSL
+        value: "true"
+      - key: CAMPUSFIND_MATCHING_ENABLED
+        value: "false"
+      - key: CAMPUSFIND_DATA_DIR
+        value: /tmp/campusfind-data

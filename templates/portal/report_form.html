@@ -3,7 +3,7 @@
 {% block content %}
 <section class="page-head"><div class="container container-wide"><span class="eyebrow eyebrow-dark">{% if is_lost %}<i class="bi bi-search"></i> Lost item{% else %}<i class="bi bi-box-seam"></i> Found item{% endif %}</span><h1>{% if is_lost %}Let's help it find its way back.{% else %}A found item can make someone's day.{% endif %}</h1><p>Share enough detail for a useful match. Your identity and private proof stay hidden.</p></div></section>
 <section class="pb-5"><div class="container container-wide">
-  <div class="process-banner mb-4"><i class="bi bi-stars me-2"></i>After you submit, CampusFind compares your photos with opposite-type reports using a pretrained CLIP image model. First-time model setup may take a little while. A visual match is only a lead.</div>
+  {% if matching_enabled %}<div class="process-banner mb-4"><i class="bi bi-stars me-2"></i>After you submit, CampusFind compares your photos with opposite-type reports using a pretrained CLIP image model. First-time model setup may take a little while. A visual match is only a lead.</div>{% else %}<div class="alert alert-warning mb-4"><i class="bi bi-info-circle me-2"></i>AI image matching is disabled on this free hosting demo because the model exceeds its memory limit. Your report and photo will still be saved; no visual score or AI match will be generated. Try browsing the other reports manually.</div>{% endif %}
   <div class="surface form-shell"><form method="post" enctype="multipart/form-data" data-ai-submit>{% csrf_token %}
     {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
     <div class="row g-3">

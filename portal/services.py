@@ -4,8 +4,6 @@ import re
 import uuid
 from functools import lru_cache
 
-import numpy as np
-import torch
 from PIL import Image, ImageOps, UnidentifiedImageError
 from django.conf import settings
 from django.core.files.base import ContentFile
@@ -83,6 +81,9 @@ def _load_clip_model(model_id, cache_dir):
 
 
 def generate_image_embedding(image_source):
+    import numpy as np
+    import torch
+
     model_id = settings.CLIP_MODEL_ID
     processor, model = _load_clip_model(model_id, settings.CLIP_CACHE_DIR)
     try:
@@ -111,6 +112,8 @@ def generate_image_embedding(image_source):
 
 
 def cosine_similarity(left, right):
+    import numpy as np
+
     left_vector = np.asarray(left, dtype=np.float64)
     right_vector = np.asarray(right, dtype=np.float64)
     if left_vector.ndim != 1 or right_vector.ndim != 1:
@@ -231,6 +234,14 @@ def _send_match_notifications(match):
 
 def process_report_for_matches(report):
     """Persist real CLIP vectors and create ranked cross-type candidate matches."""
+    if not settings.CAMPUSFIND_MATCHING_ENABLED:
+        return {
+            "created": 0,
+            "error": (
+                "AI matching is disabled for this low-memory demo deployment. "
+                "No visual scores were generated."
+            ),
+        }
     images = list(report.images.all())
     report_vectors = []
     failed_images = []

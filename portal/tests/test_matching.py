@@ -26,6 +26,24 @@ from portal.tests.helpers import (
 
 
 class SimilarityTests(IsolatedMediaTestCase):
+    @override_settings(CAMPUSFIND_MATCHING_ENABLED=False)
+    @patch("portal.services.generate_image_embedding")
+    def test_free_demo_mode_disables_matching_without_generating_scores(
+        self, generate_embedding
+    ):
+        owner = create_student("disabled-ai@mvjce.edu.in")
+        report, image = create_report(
+            owner,
+            ItemReport.ReportType.LOST,
+            name="Blue calculator",
+        )
+        result = process_report_for_matches(report)
+        self.assertEqual(result["created"], 0)
+        self.assertIn("disabled", result["error"])
+        self.assertFalse(ImageEmbedding.objects.filter(image=image).exists())
+        self.assertEqual(PotentialMatch.objects.count(), 0)
+        generate_embedding.assert_not_called()
+
     def test_cosine_similarity_ranks_aligned_vectors_highest(self):
         aligned = cosine_similarity([1.0, 0.0], [0.99, 0.01])
         orthogonal = cosine_similarity([1.0, 0.0], [0.0, 1.0])

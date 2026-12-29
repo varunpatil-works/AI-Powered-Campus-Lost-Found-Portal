@@ -32,6 +32,7 @@ User = get_user_model()
 
 def home(request):
     context = {
+        "matching_enabled": settings.CAMPUSFIND_MATCHING_ENABLED,
         "lost_count": ItemReport.objects.filter(
             report_type=ItemReport.ReportType.LOST, status=ItemReport.Status.OPEN
         ).count(),
@@ -195,6 +196,7 @@ def create_report(request, report_type):
             "report_type": report_type,
             "is_lost": report_type == ItemReport.ReportType.LOST,
             "max_upload_size": settings.MAX_UPLOAD_SIZE_MB,
+            "matching_enabled": settings.CAMPUSFIND_MATCHING_ENABLED,
         },
     )
 
