@@ -19,7 +19,8 @@ class PageRenderingTests(IsolatedMediaTestCase):
         response = self.client.get(reverse("matches"))
         self.assertContains(response, "AI matching is disabled on this free demo")
 
-    def test_health_endpoint_returns_only_service_status(self):
+    @override_settings(SECURE_SSL_REDIRECT=True)
+    def test_health_endpoint_returns_only_service_status_without_https_redirect(self):
         response = self.client.get(reverse("health"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})

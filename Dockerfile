@@ -20,6 +20,6 @@ RUN DJANGO_DEBUG=false \
 RUN mkdir -p /data && chown 10001:10001 /data
 USER 10001:10001
 
-EXPOSE 8000
+EXPOSE 10000
 
-CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 1 --threads 2 --timeout 600 --access-logfile - --error-logfile -"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-10000} --workers 1 --threads 2 --timeout 600 --access-logfile - --error-logfile -"]
